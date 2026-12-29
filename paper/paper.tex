@@ -1,0 +1,804 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tikz,enumitem}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The Price of Anarchy of FIFO Packet Routing on Linear Multigraphs},pdfauthor={Anup Kumar}}
+
+\newcommand{\archivedoi}{\url{https://doi.org/10.5281/zenodo.25725618}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{\detokenize{#1}}}
+\DeclareMathOperator{\PoA}{PoA}
+
+\title{The Price of Anarchy of FIFO Packet Routing\\ on Linear Multigraphs}
+\author{Anup Kumar\\[2pt]
+\normalsize Independent researcher\\
+\normalsize \url{https://github.com/akz4ol}}
+\date{28 December 2026\\[4pt]\small Preprint, not peer reviewed}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In a packet routing game, $n$ packets travel through a network in discrete time. Every edge releases
+one packet per time step in first-in first-out order, and every packet picks its own route. We study
+uniformly fastest route equilibria on linear multigraphs, which consist of $m$ consecutive bundles of
+parallel edges with positive integer transit times, and compare the arrival time of the last packet with the
+best possible one. Schmand,
+Schürenberg and Strehler proved that this price of anarchy is at most $2$ for every $m$, and that it is
+at least $e/(e-1)\approx 1.582$ over all $m$. We determine it for every number of layers. It is
+$1$, $7/5$ and $10/7$ for $m=1,2,3$, and
+\[
+  \frac{1}{1-(1-\frac1m)^m}\qquad\text{for every } m\ge 4 .
+\]
+For $m\ge4$ this value is approached but not attained. Over all such networks the price of anarchy is therefore
+exactly $e/(e-1)$, again not attained. The two-layer value was already known. The values for $m\ge4$ agree with the bound of Correa, Cristi and Oosterwijk for the continuous
+counterpart of the game. Our bound holds for every finite number of packets. The upper bound
+replaces every equilibrium by a deterministic process that fills arrival slots, and controls that
+process by a potential which telescopes over the layers. The upper bounds also hold for integer edge
+capacities. If transit times may be zero, the known bound $2$ is attained by three packets. These results are formalized
+in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+
+Packet routing games model selfish traffic with discrete vehicles and discrete time. Every packet
+chooses a route from a source to a destination, and packets that want to use the same edge at the same
+time wait in a first-in first-out (FIFO) queue. The model goes back to Werth, Holzhauser and
+Krumke~\cite{WHK14}. A natural measure of the damage done by selfish behaviour is the \emph{price of
+anarchy} for the makespan: the largest possible ratio between the time at which the last packet arrives
+in an equilibrium and the time at which it could arrive under central control.
+
+Schmand, Schürenberg and Strehler~\cite{SSS25} gave the first constant bounds for this question. They
+consider \emph{linear multigraphs}, also called chain-of-parallel networks, and \emph{uniformly fastest
+route} (UFR) equilibria, in which no packet can reach any node of the network earlier by changing its
+own route. They show that the price of anarchy is at most $2$, independently of the number of packets
+and the size of the network. They also construct linear multigraphs for which even the best equilibrium
+is worse than the optimum by a factor that tends to $e/(e-1)$. Sch\"urenberg's
+dissertation~\cite{Sch26} extends the upper bound $2$ to further queueing rules, and to all series-parallel networks
+that satisfy a monotonicity property. For linear multigraphs it leaves the price of anarchy between $e/(e-1)$ and
+$2$, and it again names tightening the bounds as a natural next step.
+
+The two works differ in one detail that matters here. In~\cite{SSS25} every transit time is at least $1$, while
+the dissertation also allows the value $0$. We work with transit times of at least $1$. In this setting we close the
+gap, and find the exact value for every fixed number of layers. If transit times may be $0$, the bound $2$ is already
+attained by three packets on two layers, see Section~\ref{sec:ext}.
+
+\begin{theorem}\label{thm:main}
+Let $\PoA_m$ be the price of anarchy of UFR equilibria for the makespan on linear multigraphs with $m$
+layers and integer transit times of at least $1$, and let $\beta_m=(1-\frac1m)^m$. Then
+\[
+\PoA_1=1,\qquad \PoA_2=\tfrac75,\qquad \PoA_3=\tfrac{10}7,\qquad
+\PoA_m=\frac1{1-\beta_m}\quad(m\ge4).
+\]
+For $m\le3$ the value is attained by an instance. For $m\ge 4$ it is a supremum: instances come arbitrarily close to
+it, but none attains it. The price of anarchy over all these multigraphs is $e/(e-1)$, again a supremum that is not
+attained.
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccccccc}
+\toprule
+layers $m$ & 1 & 2 & 3 & 4 & 5 & 6 & $\sup_m$\\
+\midrule
+$\PoA_m$ & $1$ & $\frac75$ & $\frac{10}7$ & $\frac{256}{175}$ & $\frac{3125}{2101}$ &
+$\frac{46656}{31031}$ & $\frac e{e-1}$\\[3pt]
+ & $1$ & $1.4$ & $1.4286$ & $1.4629$ & $1.4874$ & $1.5035$ & $1.5820$\\
+\bottomrule
+\end{tabular}
+\caption{The price of anarchy by number of layers.}\label{tab:values}
+\end{table}
+
+The value for $m=2$ is not new, see below. The theorem follows from one inequality that contains more
+information than the ratio.
+
+\begin{theorem}\label{thm:upper}
+Let $C$ be the makespan of a UFR equilibrium and $T$ the makespan of any state of the same
+$n\ge1$ packets on a linear multigraph with $m\ge 1$ layers. Then
+\[
+(1-\beta_m)\,C+m\beta_m<T+1 .
+\]
+In particular $C\le T$ for $m=1$, $\;3C\le4T+1$ for $m=2$, and $\;19C\le27T+2$ for $m=3$.
+\end{theorem}
+
+The slope $1/(1-\beta_m)$ is best possible for every $m\geq 2$ (Theorem~\ref{thm:lower}). For $m=2$ and
+$m=3$ the additive term allows slightly larger ratios on small instances, which is why $7/5>4/3$ and
+$10/7>27/19$ appear in Theorem~\ref{thm:main}.
+
+\paragraph{Closest earlier work.}
+\emph{Continuous flows.} The continuous counterpart of the game is the model of flows over time with deterministic
+queues~\cite{KS11}. Correa, Cristi and Oosterwijk~\cite{CCO22} bound the price of anarchy there by
+$1/(1-\beta_\nu)$, where $\nu$ is the largest number of nodes on a simple path from the source to the sink,
+provided that equilibrium and optimum have the same inflow rate. They give networks for which this is tight. A
+monotonicity property removes the condition on the inflow rates. They prove this property for series
+connections of parallel paths, which include linear multigraphs, and Chen, Deng and Wang~\cite{CDW26} prove
+it for a larger class. The constants in Theorem~\ref{thm:main} for $m\ge4$ are therefore not new as numbers.
+In the continuous game a constant inflow acts like an additional first layer, so a path with $m$ nodes, that
+is, with $m-1$ edges, corresponds to our $m$ layers. What we add is the version for packets.
+
+\emph{From flows to packets.} A packet equilibrium need not be an equilibrium of the continuous
+model~\cite{SSS25}. Sering, Vargas Koch and Ziemke~\cite{SVZ22} proved that packet routings with fixed routes
+converge to flows over time when the packets shrink. Olver, Sering and Vargas Koch~\cite{OSV23} proved the
+same for \emph{equilibria}, in a packet model with constant inflow and continuous time, and point out that bounds
+on the price of anarchy carry over to packets that are sufficiently small, depending on the network. So the limit
+$e/(e-1)$ was to be expected for small packets on a fixed network. Such a limit argument does not bound the ratio
+for a given finite instance, and it does not see the larger ratios $7/5$ and $10/7$ of small instances. Our proof
+works directly with packets, for every finite instance, and gives the additive term.
+
+\emph{Two layers.} The value $7/5$ for $m=2$, the inequality $3C\le4T+1$ and an instance with 11 packets
+that attains it are due to Senge~\cite{LAIF,LAIFrepo}, with a Lean proof that also uses a potential. That work
+treats two layers only. Our proof for $m=2$ is a special case of the general argument and was found
+independently.
+
+\emph{Status of the novelty claim.} The most recent work by the authors of~\cite{SSS25} on this game that we know
+is the dissertation~\cite{Sch26} from April 2026, with the bounds stated above. We searched the web, arXiv and
+GitHub on 28 December 2026 and found no bound below~$2$ for packets on three or more layers. This search was not
+exhaustive.
+
+\begin{remark}\label{rem:more}
+The \emph{price of stability} compares the best equilibrium
+with the optimum, so it is at most the price of anarchy. It is at least $e/(e-1)$ over all linear multigraphs by
+\cite[Theorem~2]{SSS25}, so it is exactly $e/(e-1)$ as well.
+\end{remark}
+
+\paragraph{Formal verification.} Except for Remark~\ref{rem:more}, every statement about packets in this
+paper is checked in Lean~4 with Mathlib \cite{Lean4,Mathlib}. Section~\ref{sec:lean} lists the correspondence. The proofs below follow
+the formal ones and can be read without Lean.
+
+\section{Model}\label{sec:model}
+
+A linear multigraph with $m$ layers has nodes $v_0,\dots,v_m$. Layer $i\in\{1,\dots,m\}$ is a finite
+bundle of parallel edges from $v_{i-1}$ to $v_i$. Every edge $e$ has an integer transit time $\tau_e\ge1$.
+There are $n$ packets, numbered $0,\dots,n-1$, and all of them are at $v_0$ at time $0$. A \emph{state}
+assigns one edge in every layer to every packet.
+
+A packet that reaches the tail of its edge joins the queue of that edge. In every time step an edge
+releases the first packet of its queue, if there is one; it may release a packet in the step in which that
+packet arrives. Packets are queued in the order of their arrival, and ties go to the smaller number. A
+packet released from $e$ at time $t$ reaches the head of $e$ at time $t+\tau_e$. We write $a_i(p)$ for the
+time at which packet $p$ reaches $v_i$, so $a_0(p)=0$. The \emph{makespan} of a state is $\max_pa_m(p)$.
+This is the game of~\cite{SSS25}. The dissertation~\cite{Sch26} has the same rules for releases and ties under
+FIFO, but it also allows transit times~$0$ and other queueing rules. The results below are for FIFO.
+
+\begin{definition}
+A state is a \emph{uniformly fastest route (UFR) equilibrium} if no packet can reach any node $v_i$
+earlier by changing its own route while all other routes stay fixed. Every route visits all nodes, so this is the
+definition of~\cite{SSS25,Sch26} on linear multigraphs.
+\end{definition}
+
+The price of anarchy $\PoA_m$ is the supremum of $C/T$, where $C$ is the makespan of a UFR equilibrium
+and $T$ the smallest makespan of a state of the same instance, over all instances with $m$ layers and
+$n\ge1$.
+
+For layer $i$ and an integer $u\ge 0$ let $N_i(u)$ be the number of edges of layer $i$ with transit time at
+most~$u$. The function $N_i$ is nondecreasing and $N_i(0)=0$; we also set $N_i(u)=0$ for $u<0$.
+
+\section{Upper bound}\label{sec:upper}
+
+\subsection{Two facts about equilibria}
+
+\begin{lemma}[\cite{SSS25}, Lemma 1]\label{lem:order}
+In a UFR equilibrium, $a_i(p)\le a_i(p')$ for all $i$ and all $p<p'$.
+\end{lemma}
+\begin{proof}
+Induction on $i$, starting from $a_0=0$. Let $p<p'$. By the induction hypothesis $a_{i-1}(p)\le a_{i-1}(p')$, and in
+case of equality the tie goes to $p$. So if $p$ switched in layer $i$ to the edge used by $p'$, it would join that
+queue ahead of $p'$ in every case, and it would leave the queue no
+later than $p'$ does now. It would then reach $v_i$ no later than $a_i(p')$, so $a_i(p)\le a_i(p')$ in the
+equilibrium.
+\end{proof}
+
+\begin{lemma}\label{lem:rule}
+Let $L$ be an integer and $p$ a packet in a UFR equilibrium. Suppose that $a_i(q)\le L$ for all $q<p$, and
+that fewer than $N_i(L-a_{i-1}(p))$ packets $q<p$ satisfy $a_i(q)=L$. Then $a_i(p)\le L$.
+\end{lemma}
+\begin{proof}
+By assumption there is an edge $e$ in layer $i$ with $\tau_e\le L-a_{i-1}(p)$ that is not used by any packet
+$q<p$ with $a_i(q)=L$. So all packets $q<p$ on $e$ have $a_i(q)\le L-1$. Let $p$ switch to $e$ in layer $i$ only. By Lemma~\ref{lem:order}, all packets ahead
+of $p$ in the queue of $e$ have smaller numbers, and they are not affected by the switch. If $p$ does not
+wait, it reaches $v_i$ at time $a_{i-1}(p)+\tau_e\le L$. Otherwise $p$ is released one step after the
+packet $q<p$ directly ahead of it on $e$. Since $a_i(q)\le L-1$, packet $p$ reaches $v_i$ at time
+$a_i(q)+1\le L$. In both cases $a_i(p)\le L$ holds in the equilibrium.
+\end{proof}
+
+\subsection{A bound on every state}
+
+\begin{lemma}\label{lem:cut}
+Let $T$ be the makespan of a state, and let $x_1,\dots,x_m\ge0$ be integers with $x_1+\dots+x_m=T+1$. Then
+$n\le\sum_{i=1}^m\sum_{u=0}^{x_i-1}N_i(u)$.
+\end{lemma}
+\begin{proof}
+Let $X_i=x_1+\dots+x_i$. For every packet $p$ we have $a_0(p)\ge X_0=0$ and $a_m(p)\le T<X_m$, so there is a
+layer $i$ with $a_{i-1}(p)\ge X_{i-1}$ and $a_i(p)<X_i$. Fix $i$, and map each such packet $p$ to the
+pair $(a_i(p)-X_{i-1},e)$, where $e$ is its edge in layer $i$. The first entry $u$ satisfies $0\le u<x_i$, and
+$\tau_e\le a_i(p)-a_{i-1}(p)\le u$. The map is injective because an edge releases at most one packet per
+step. So there are at most $\sum_{u<x_i}N_i(u)$ such packets.
+\end{proof}
+
+\begin{lemma}\label{lem:balanced}
+For every integer $t\ge0$ there are integers $x_1,\dots,x_m\ge0$ and $k\ge 0$ with $\sum_ix_i=t$ such that, for
+every $i$, $N_i(x_i)\ge k$, and $N_i(u)\le k$ for all $u<x_i$.
+\end{lemma}
+\begin{proof}
+Start with $x=0$ and repeatedly increase a coordinate $j$ for which $N_j(x_j)$ is smallest. This keeps the
+property that $N_i(u)\le N_l(x_l)$ for all $i,l$ and all $u<x_i$. At the end let $k=\min_lN_l(x_l)$.
+\end{proof}
+
+For the rest of the section fix a UFR equilibrium with makespan $C$ and another state with makespan $T$.
+Fix $x$ and $k$ as in Lemma~\ref{lem:balanced} for $t=T+1$, and let $M_i(u)=\min(N_i(u),k)$ and
+$F_i(q)=\sum_{u=0}^{q-1}M_i(u)$. Since $N_i(u)\le k$ for $u<x_i$, Lemma~\ref{lem:cut} gives
+\begin{equation}\label{eq:count}
+n\le\sum_{i=1}^mF_i(x_i).
+\end{equation}
+As $n\ge1$, this implies $k\ge1$. Since $N_i(x_i)\geq k\geq 1$, there is a least $\ell_i$ with
+$M_i(\ell_i)\ge1$, and $\ell_i\ge1$.
+
+\subsection{The slot process}
+
+We number the packets by all of $\mathbb N$ and describe packet $p$ by a pair $(s_p,r_p)$: it arrives in slot
+$s_p$, and exactly $r_p$ packets with smaller numbers arrive in the same slot. Call the sequence
+\emph{admissible} if $r_0=0$ and for every $p$ either $(s_{p+1},r_{p+1})=(s_p,r_p+1)$, or
+$(s_{p+1},r_{p+1})=(s_p+1,0)$ and $r_p+1\le k$. In the second case slot $s_p$ is \emph{completed} with size
+$r_p+1$.
+
+A layer with function $M=M_i$ and $\ell=\ell_i$ turns an admissible sequence $(s_p,r_p)$ into the sequence
+$(L_p,b_p)$ with $(L_0,b_0)=(s_0+\ell,0)$ and
+\[
+(L_{p+1},b_{p+1})=\begin{cases}(L_p,b_p+1)&\text{if }b_p+1<M(L_p-s_{p+1}),\\(L_p+1,0)&\text{otherwise.}\end{cases}
+\]
+A slot is a time step together with the packets that arrive in it. The difference $L_p-s_p$ is the time that
+the process gives packet $p$ for the layer, queueing included. A packet that has time $u$ can only use an edge
+of transit time at most $u$, and every edge delivers at most one packet per step. So a slot can accept
+packets with time $u$ as long as it holds fewer than $M(u)$ of them. The process keeps filling the current slot
+until this limit is reached, and then opens the next one.
+
+\begin{lemma}\label{lem:slots}
+For all $p$ we have $L_p\ge s_p+\ell$ and $b_p<M(L_p-s_p)$. The sequence $(L_p,b_p)$ is admissible.
+\end{lemma}
+\begin{proof}
+The first two claims hold for $p=0$. Assume them for $p$. In the first case of the definition,
+$M(L_p-s_{p+1})>0$, which gives $L_p-s_{p+1}\ge\ell$, and the second claim is the case condition. In the second
+case $L_p+1\ge s_p+\ell+1\ge s_{p+1}+\ell$, and $0<M(L_p+1-s_{p+1})$. A completed slot has size
+$b_p+1\le M(L_p-s_p)\le k$.
+\end{proof}
+
+Let $(L^0_p,b^0_p)=(0,p)$, and let $(L^i_p,b^i_p)$ be the output of layer $i$ on input $(L^{i-1}_p,b^{i-1}_p)$.
+
+\begin{lemma}\label{lem:dominate}
+In the equilibrium, $a_i(p)\le L^i_p$ for all $i$ and all $p<n$.
+\end{lemma}
+\begin{proof}
+Induction on $i$ and then on $p$. Let $L=L^i_p$. For $q<p$ we have $a_i(q)\le L^i_q\le L$. If $a_i(q)=L$, then
+$L^i_q=L$, and there are only $b^i_p$ such $q$. By Lemma~\ref{lem:slots} and the induction hypothesis,
+$b^i_p<M_i(L-L^{i-1}_p)\le N_i(L-a_{i-1}(p))$. Lemma~\ref{lem:rule} gives $a_i(p)\le L$.
+\end{proof}
+
+\subsection{One inequality per layer}
+
+\begin{definition}
+A pair $(g,\sigma)$ of real functions on $\{1,\dots,k\}$ is a \emph{weight pair} if $\sigma$ is nonnegative
+and nonincreasing and, for all $u,y\in\{1,\dots,k\}$,
+\begin{align}
+u\,\sigma(u)&\le k-u,\label{W1}\\
+y+y\,g(y)-u&\le y\,\sigma(u).\label{W2}
+\end{align}
+\end{definition}
+
+For an admissible sequence and a function $g$ let $\Gamma_g(p)$ be the sum of $z\,g(z)$ over the sizes $z$ of
+the slots completed before packet $p$.
+
+\paragraph{Idea.} A completed slot of size $z<k$ wastes capacity, since $k$ packets could have arrived in that step.
+We charge a price $z\,\sigma(z)$ for every completed slot of size $z$, and $\Gamma_\sigma$ is the total price so far.
+Condition~\eqref{W1} says that the price of a slot is at most the wasted capacity $k-z$. Since $\sigma$ is
+nonincreasing, packets in small slots cost more per packet than packets in large ones. The slots that leave
+one layer are the slots that enter the next, so the price paid at the end of a layer is the price
+credited at the start of the next one, and only the price at the last node remains.
+
+To compare the two prices in one layer, we follow a single input slot. Let $Q_p=L_p-s_p$ be the time that packet $p$
+spends in the layer. While the input slot stays the same, $s_p$ is fixed and $Q_p$ can only grow. The output
+slots completed in the meantime are full, so their sizes are exactly $M(q_0),M(q_0+1),\dots,M(Q_p-1)$,
+where $q_0$ is the value of $Q$ for the first packet of the input slot. In the proof below, $a$ is the number of packets
+that this first packet finds in its output slot, and $B$ is the price of all output slots completed before it.
+Equation~\eqref{I1} counts the packets since then, \eqref{I2} is the balance of prices at that moment, and~\eqref{I3} adds
+the price of the slots completed since. When the input slot closes, condition~\eqref{W2} restores the
+balance.
+
+\begin{lemma}\label{lem:layer}
+Let $(g,\sigma)$ be a weight pair, and let a layer with function $M$ turn $(s_p,r_p)$ into $(L_p,b_p)$. Write
+$F(q)=\sum_{u<q}M(u)$, $\Gamma^{\mathrm{in}}_g$ for the sum of the input sequence and
+$\Gamma^{\mathrm{out}}_\sigma$ for that of the output sequence. For every $p$ there is an integer $q\ge0$ with
+\[
+\Gamma^{\mathrm{in}}_g(p)+F(q)+kL_p+b_p\le\Gamma^{\mathrm{out}}_\sigma(p)+ks_p+r_p+kq .
+\]
+\end{lemma}
+\begin{proof}
+Let $Q_p=L_p-s_p$. We show by induction on $p$ that there are integers $0\le q_0\le Q_p$ and
+$0\le a<M(q_0)$ and a real number $B$ with
+\begin{align}
+r_p+a+F(q_0)&=F(Q_p)+b_p,\label{I1}\\
+\Gamma^{\mathrm{in}}_g(p)+F(q_0)+a&\le B+a\,\sigma(M(q_0)),\label{I2}\\
+\Gamma^{\mathrm{out}}_\sigma(p)&=B+\sum_{q_0\le u<Q_p}M(u)\,\sigma(M(u)).\label{I3}
+\end{align}
+Here $q_0$ and $a$ are the values of $Q$ and $b$ at the first packet of the current input slot, as explained above.
+For $p=0$ take
+$q_0=\ell$, $a=0$ and $B=0$; note that $F(\ell)=0$.
+
+\smallskip\noindent\emph{Packet $p+1$ is in the same input slot.} Keep $q_0$, $a$ and $B$. If the output slot
+stays the same, both sides of~\eqref{I1} grow by one and nothing else changes. Otherwise $b_p+1=M(Q_p)$ by
+Lemma~\ref{lem:slots}. Then $Q_{p+1}=Q_p+1$ and $b_{p+1}=0$, both sides of~\eqref{I1} grow by one again, and
+both sides of~\eqref{I3} grow by $M(Q_p)\sigma(M(Q_p))$.
+
+\smallskip\noindent\emph{The input slot is completed.} Then $s_{p+1}=s_p+1$ and $r_{p+1}=0$. Let $y=r_p+1\le k$ be the
+size of the slot, $b'=b_p+1$, and $Q=Q_p-1=L_p-s_{p+1}\ge0$. Note that $q_0\le Q_p=Q+1$. By~\eqref{I1},
+\begin{equation}\label{cons}
+y+a+F(q_0)=F(Q+1)+b'.
+\end{equation}
+The sum $\Gamma^{\mathrm{in}}_g$ grows by $y\,g(y)$. There are two cases.
+
+\emph{Case A:} $b'<M(Q)$. The output slot stays open, so $Q_{p+1}=Q$ and $b_{p+1}=b'$. The new values of $q_0$, $a$ and $B$
+are $Q$, $b'$ and
+\[
+B'=B+\sum_{q_0\le u\le Q}M(u)\sigma(M(u)).
+\]
+Then~\eqref{I1} reads $b'+F(Q)=F(Q)+b'$, and~\eqref{I3} holds because no output slot was
+completed and the new sum is empty. The new~\eqref{I2} is
+\[
+\Gamma^{\mathrm{in}}_g(p)+y\,g(y)+F(Q)+b'\le B'+b'\,\sigma(M(Q)).
+\]
+By~\eqref{cons} we have $F(Q)+b'=y+a+F(q_0)-M(Q)$. Subtracting the old~\eqref{I2} shows that it is enough to prove
+\[
+y+y\,g(y)-M(Q)\;\le\;y\,\sigma(M(Q))\;\le\;\sum_{q_0\le u\le Q}M(u)\sigma(M(u))+b'\sigma(M(Q))-a\,\sigma(M(q_0)).
+\]
+The first inequality is~\eqref{W2}. For the second, suppose first that $q_0\le Q$. By~\eqref{cons},
+$y=(M(q_0)-a)+\sum_{q_0<u\le Q}M(u)+b'$, and $\sigma(M(u))\ge\sigma(M(Q))$ for $q_0\le u\le Q$. If $q_0=Q+1$, then
+$y=b'-a$, and $\sigma(M(Q+1))\le\sigma(M(Q))$.
+
+\emph{Case B:} $b'\ge M(Q)$. The output slot is completed with size $b'$, so $Q_{p+1}=Q+1$ and $b_{p+1}=0$. We have
+$b'\le M(Q+1)$ by Lemma~\ref{lem:slots}. The new values of $q_0$, $a$ and $B$ are $Q+1$, $0$ and
+\[
+B'=B+\sum_{q_0\le u\le Q}M(u)\sigma(M(u))+b'\,\sigma(b').
+\]
+Now both sides of~\eqref{I1} are
+$F(Q+1)$, and~\eqref{I3} holds because one more slot, of size $b'$, was completed. The new~\eqref{I2} is
+$\Gamma^{\mathrm{in}}_g(p)+y\,g(y)+F(Q+1)\le B'$, where $F(Q+1)=y+a+F(q_0)-b'$ by~\eqref{cons}. As before it is enough to
+prove
+\[
+y+y\,g(y)-b'\;\le\;y\,\sigma(b')\;\le\;\sum_{q_0\le u\le Q}M(u)\sigma(M(u))+b'\sigma(b')-a\,\sigma(M(q_0)).
+\]
+The first inequality is~\eqref{W2}. For the second, if $q_0\le Q$, use the same formula for $y$ as in Case~A and
+$\sigma(M(u))\ge\sigma(b')$ for $q_0\le u\le Q$, which holds since $M(u)\le M(Q)\le b'$. If $q_0=Q+1$, then $y=b'-a$, and
+$\sigma(M(Q+1))\le\sigma(b')$ since $b'\le M(Q+1)$.
+
+\smallskip\noindent\emph{Conclusion.} If $q_0<Q_p$, then $a\,\sigma(M(q_0))\le M(q_0)\sigma(M(q_0))$, so~\eqref{I2}
+and~\eqref{I3} give $\Gamma^{\mathrm{in}}_g(p)+F(q_0)+a\le\Gamma^{\mathrm{out}}_\sigma(p)$. By~\eqref{I1} and
+$L_p=s_p+Q_p$, this is the claim with $q=Q_p$. If $q_0=Q_p$, then by~\eqref{W1}
+\[
+\Gamma^{\mathrm{in}}_g(p)+F(q_0)+a\le\Gamma^{\mathrm{out}}_\sigma(p)+M(q_0)\sigma(M(q_0))
+\le\Gamma^{\mathrm{out}}_\sigma(p)+k-M(q_0),
+\]
+which is the claim with $q=Q_p+1$.
+\end{proof}
+
+\begin{proposition}\label{prop:master}
+Let $\sigma_0,\dots,\sigma_m$ be functions such that $(\sigma_{i-1},\sigma_i)$ is a weight pair for
+$i=1,\dots,m$, and let $0\le\beta\le1$ satisfy $z\,\sigma_m(z)\le\beta k$ for all $z\in\{1,\dots,k\}$. Then
+\[
+(1-\beta)\,C+\beta m+\tfrac1k\le T+1 .
+\]
+\end{proposition}
+\begin{proof}
+Apply Lemma~\ref{lem:layer} to packet $p=n-1$ in every layer and add the results. The sums $\Gamma$ of
+consecutive layers cancel. The initial sequence has no completed slot, slot number $0$ and $r_{n-1}=n-1$.
+With $L=L^m_{n-1}$ and the integers $q_i$ from the lemma, and dropping $b^m_{n-1}\ge0$ on the left,
+\begin{equation}\label{sum}
+\sum_iF_i(q_i)+kL\le\Gamma+(n-1)+k\sum_iq_i ,
+\end{equation}
+where $\Gamma$ is the sum of $z\,\sigma_m(z)$ over the slots completed at $v_m$ before packet $n-1$. These slots
+are the slots $L^m_0,L^m_0+1,\dots,L-1$. By definition $L^m_0=\ell_1+\dots+\ell_m\ge m$, so there are at most $L-m$ of
+them, and $\Gamma\le\beta k(L-m)$. Next, $F_i(x_i)+kq_i\le F_i(q_i)+kx_i$: if $q_i\le x_i$ this holds because
+$M_i\le k$, and if $q_i>x_i$ both sides are equal because $M_i(u)=k$ for $u\ge x_i$. Adding this over $i$ and using~\eqref{eq:count}
+gives $n+k\sum_iq_i\le\sum_iF_i(q_i)+k(T+1)$. Together with~\eqref{sum},
+\[
+kL+1\le\beta k(L-m)+k(T+1).
+\]
+After division by $k$ this is $(1-\beta)L+\beta m+\frac1k\le T+1$. By Lemma~\ref{lem:dominate} we have $C\le L$, and
+$1-\beta\ge0$, so the claim follows.
+\end{proof}
+
+\subsection{The weights}
+
+\begin{lemma}\label{lem:weights}
+Let $\sigma_0(u)=-1$, $\sigma_1(u)=0$, and $\sigma_{c+1}(u)=c\,\bigl(1-(u/k)^{1/c}\bigr)$ for $c\ge1$. Then
+$(\sigma_{i-1},\sigma_i)$ is a weight pair for every $i\ge1$, and $z\,\sigma_m(z)\le\beta_mk$ for all $m\ge1$
+and $z\in\{1,\dots,k\}$.
+\end{lemma}
+\begin{proof}
+We use the inequality of arithmetic and geometric means for $c$ copies of $A^{c+1}$ and one copy of
+$D^{c+1}$, where $A,D\ge0$:
+\begin{equation}\label{amgm}
+(c+1)\,A^cD\le c\,A^{c+1}+D^{c+1}.
+\end{equation}
+The pair $(\sigma_0,\sigma_1)$ satisfies the conditions trivially. For $c\ge1$ the function $\sigma_{c+1}$ is
+nonnegative and nonincreasing on $\{1,\dots,k\}$. With $A=(u/k)^{1/c}\le1$, condition~\eqref{W1} reads
+$c\,A^c(1-A)\le1-A^c$, which holds because $1-A^c=(1-A)(1+A+\dots+A^{c-1})$.
+
+Condition~\eqref{W2} for $(\sigma_1,\sigma_2)$ is $y-u\le y-yu/k$, which holds since $y\le k$. For
+$(\sigma_{c+1},\sigma_{c+2})$ with $c\ge1$, put $y=A^ck$ and $u=D^{c+1}k$. After division by $k$, the condition
+$A^c+A^cc(1-A)-D^{c+1}\le A^c(c+1)(1-D)$ is exactly~\eqref{amgm}.
+
+The last claim is trivial for $m=1$. For $m=c+1\ge2$ and $z=A^ck$ it reads
+$c\,A^c-c\,A^{c+1}\le(\frac c{c+1})^{c+1}$, which is~\eqref{amgm} with $D=\frac c{c+1}$.
+\end{proof}
+
+\begin{remark}
+As $c\to\infty$, the weights tend to $\log(k/u)$. This function forms a weight pair with itself and gives
+$\beta=1/e$ for every number of layers at once. It plays the role of the logarithm in the proof
+of~\cite{CCO22}.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:upper}]
+Proposition~\ref{prop:master} and Lemma~\ref{lem:weights} give
+$(1-\beta_m)C+m\beta_m+\frac1k\le T+1$, and $\frac1k>0$ makes the inequality strict. For $m=1,2,3$ the strict inequality reads $C<T+1$, $3C<4T+2$ and
+$19C<27T+3$. All quantities are integers, so $C\le T$, $3C\le4T+1$ and $19C\le27T+2$.
+\end{proof}
+
+\begin{corollary}\label{cor:upper}
+With $C$ and $T$ as in Theorem~\ref{thm:upper}: $C\le T$ if $m=1$; $\,5C\le7T$ if $m=2$; $\,7C\le10T$ if $m=3$;
+and $C<T/(1-\beta_m)$ if $m\ge4$. For every $m$ we have $C<\frac e{e-1}T$.
+\end{corollary}
+\begin{proof}
+The case $m=1$ is part of Theorem~\ref{thm:upper}. Let $m=3$. If $7C\ge10T+1$, then multiplication by $19$ and
+$19C\le27T+2$ give $190T+19\le133C\le189T+14$, a contradiction.
+
+Let $m=2$. If $5C\ge7T+1$, then multiplication by $3$ and $3C\le4T+1$ give $21T+3\le15C\le20T+5$, so $T\le2$. Since every packet needs at least one step per
+layer, $T=2$, and every packet is at $v_1$ at time $1$ and at $v_2$ at time $2$ in the second state. So both
+layers have at least $n$ edges with transit time~$1$. By induction with Lemma~\ref{lem:rule}, every packet reaches
+$v_1$ at time~$1$ and $v_2$ at time~$2$ in the equilibrium as well, and $C=2$. This contradicts $5C\ge15$.
+
+Let $m\ge4$. By Theorem~\ref{thm:upper} it suffices that $m\beta_m\ge1$. This holds because
+$\beta_m\ge\beta_4=\frac{81}{256}>\frac14$; here we use that $\beta_m$ is increasing in $m$. Indeed, Bernoulli's
+inequality gives $\bigl(\frac{m}{m+1}\big/\frac{m-1}m\bigr)^{m+1}\ge\frac m{m-1}$, which is equivalent to
+$\beta_{m+1}\ge\beta_m$ for $m\ge2$.
+
+Finally, $\beta_m<1/e$ gives $\frac1{1-\beta_m}<\frac e{e-1}$, and $1$, $\frac75$ and $\frac{10}7$ are smaller than
+$\frac e{e-1}$ too.
+\end{proof}
+
+\section{Lower bound}\label{sec:lower}
+
+\subsection{Three layers}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small},v/.style={circle,draw,inner sep=0pt,minimum size=8mm},
+  short/.style={->,semithick},long/.style={->,semithick,dashed}]
+\foreach \i in {0,1,2,3} \node[v] (v\i) at (4.2*\i,0) {$v_{\i}$};
+\foreach \b in {-10,0,10} \draw[short] (v0) to[bend left=\b] (v1);
+\foreach \s/\t in {1/2,2/3} {
+  \foreach \b in {22,32,42} \draw[short] (v\s) to[bend left=\b] (v\t);
+  \foreach \b in {22,32,42} \draw[long] (v\s) to[bend right=\b] (v\t);}
+\node at (2.1,0.65) {$23\times\ \tau=1$};
+\node at (6.3,1.2) {$14\times\ \tau=1$};\node at (6.3,-1.2) {$9\times\ \tau=3$};
+\node at (10.5,1.2) {$10\times\ \tau=1$};\node at (10.5,-1.2) {$13\times\ \tau=3$};
+\node at (2.1,-1.85) {layer 1};\node at (6.3,-1.85) {layer 2};\node at (10.5,-1.85) {layer 3};
+\end{tikzpicture}
+\caption{A network with three layers of $23$ parallel edges. Each group of three arrows stands for the number of
+edges written next to it. Solid arrows are edges with transit time $1$, dashed arrows are edges with transit time $3$. With
+$71$ packets, an equilibrium takes $10$ steps and the optimum $7$.}\label{fig:three}
+\end{figure}
+
+\begin{proposition}\label{prop:three}
+For $71$ packets on the network in Figure~\ref{fig:three} there is a UFR equilibrium with makespan $10$, and
+the optimal makespan is $7$.
+\end{proposition}
+\begin{proof}
+In the equilibrium only edges with transit time $1$ are used, and packet $p$ uses number $p\bmod23$,
+$p\bmod14$ and $p\bmod10$ of these in the three layers. It arrives at times $1+\lfloor p/23\rfloor$,
+$2+\lfloor p/14\rfloor$ and $3+\lfloor p/10\rfloor$. In layers~2 and~3 the latency
+$1+\lfloor p/14\rfloor-\lfloor p/23\rfloor$ and $1+\lfloor p/10\rfloor-\lfloor p/14\rfloor$ is at most $3$ for all
+$p\le70$, so the long edges do not help. The argument in the proof of Theorem~\ref{thm:lower} shows that this is a UFR
+equilibrium. The last packet arrives at time $3+7=10$.
+
+A better state uses $23$ edge-disjoint routes. Ten of them have length $3$ and carry $5$ packets each, four
+have length $1+1+3=5$ and carry $3$ packets each, and nine have length $1+3+3=7$ and carry one packet each. That is
+$50+12+9=71$ packets, and all of them arrive by time $7$. By Corollary~\ref{cor:upper} no state is faster.
+\end{proof}
+
+\begin{proposition}[Senge~\cite{LAIF}]\label{prop:two}
+Take $11$ packets and two layers, with five edges of transit time $1$ in the first layer, and two edges of transit
+time $1$ and three of transit time $4$ in the second. There is a UFR equilibrium with makespan $7$, and the optimal
+makespan is $5$.
+\end{proposition}
+\begin{proof}
+In the equilibrium packet $p$ uses edge number $p\bmod5$ in the first layer and the edge with transit time $1$ and number
+$p\bmod2$ in the second. It arrives at times $1+\lfloor p/5\rfloor$ and $2+\lfloor p/2\rfloor$. The latency
+$1+\lfloor p/2\rfloor-\lfloor p/5\rfloor$ in layer~2 is at most $4$ for all $p\le10$, so the long edges do not help, and
+the argument in the proof of Theorem~\ref{thm:lower} applies again. The last packet arrives at time $2+5=7$.
+
+A better state uses five edge-disjoint routes. Two have length $2$ and carry $4$ packets each, and three have length
+$1+4=5$ and carry one packet each. All $8+3=11$ packets arrive by time $5$. By Corollary~\ref{cor:upper} no state is
+faster.
+\end{proof}
+
+For one layer the bound $C\le T$ is attained by a single packet.
+
+\subsection{Any number of layers}
+
+\begin{theorem}\label{thm:lower}
+For all integers $m\ge2$ and $h\ge1$ there is an instance with $m$ layers that has a UFR equilibrium with makespan
+$m^mh+m-1$ and a state with makespan at most $(1-\beta_m)m^mh+m-1$.
+\end{theorem}
+\begin{proof}
+For $i=1,\dots,m$ let
+\[
+U_i=m^{m-i}(m-1)^{i-1},\qquad D_i=(m-1)^{m-i}m^{i-1}h .
+\]
+Every layer has $U_1=m^{m-1}$ edges, numbered from $0$. In layer $i$, the edges with number less than $U_i$ are
+\emph{short} and have transit time $1$. The others are \emph{long} and have transit time $1+D_i$. The product
+$U_iD_i=m^{m-1}(m-1)^{m-1}h$ does not depend on $i$. The number of packets is
+$n=m\,U_iD_i=m^m(m-1)^{m-1}h$.
+
+\smallskip\noindent\emph{Equilibrium.} In layer $i$, packet $p$ uses the short edge with number $p\bmod U_i$. We
+have $U_{i+1}\le U_i$, so $p$ arrives at $v_i$ at time $a_i(p)=i+\lfloor p/U_i\rfloor$, by induction on $i$. We first
+show that long edges are never faster, that is, for $2\le i\le m$ and $p<n$,
+\begin{equation}\label{latency}
+\lfloor p/U_i\rfloor\le\lfloor p/U_{i-1}\rfloor+D_i .
+\end{equation}
+Let $w=m^{m-i}(m-1)^{i-2}$, so that $U_i=(m-1)w$ and $U_{i-1}=mw$, and let $P=\lfloor p/w\rfloor$. Write $P=mb+s$ with
+$0\le s\le m-1$, so $b=\lfloor p/U_{i-1}\rfloor$. From $p<n=m\,U_iD_i$ we get $P<m(m-1)D_i$, hence $b\le(m-1)D_i-1$ and
+$P\le(m-1)b+b+(m-1)\le(m-1)b+(m-1)D_i+(m-2)$. Division by $m-1$ gives~\eqref{latency}.
+
+Now let packet $p$ switch to another route. We claim, by induction on $i$, that all packets $q<p$ still arrive at
+$v_i$ at time $a_i(q)$, and that all packets $r\ge p$ arrive at $v_i$ no earlier than $a_i(p)$. By the
+claim for $v_{i-1}$ and the tie-breaking rule, packets $r\ge p$ join every queue of layer $i$ behind all packets
+$q<p$, so the first part follows. For the second part, let $r\ge p$ use edge $e$ in layer $i$. If $e$ is long, then
+$i\geq 2$ and $r$ arrives no earlier than $a_{i-1}(p)+1+D_i\ge a_i(p)$, by~\eqref{latency}. If $e$ is short and $p<U_i$, it
+arrives no earlier than $a_{i-1}(p)+1\ge i=a_i(p)$. If $e$ is short and $p\ge U_i$, then packet
+$q=(\lfloor p/U_i\rfloor-1)U_i+e<p$ uses $e$ and arrives at time $a_i(p)-1$, and $r$ is behind it. This proves the
+claim. In particular $p$ gains nothing at any node, so the state is a UFR equilibrium. Its makespan is
+$m+\lfloor(n-1)/U_m\rfloor=m+m^mh-1$, because $U_m=(m-1)^{m-1}$ divides $n$.
+
+\smallskip\noindent\emph{A better state.} For every $e<U_1$ consider the route that uses edge number $e$ in every
+layer, and let $c_e$ be the sum of $D_i$ over all layers $i$ in which $e$ is short. Then
+$\sum_ec_e=\sum_iU_iD_i=n$, so we can send $c_e$ packets along route $e$. They leave the first queue at times
+$0,\dots,c_e-1$. Since the routes are edge-disjoint and packets of the same route stay at distinct times, no packet
+waits after the first layer. The last packet on route $e$ arrives at time
+\[
+c_e-1+\sum_{i:\,e\text{ short}}1+\sum_{i:\,e\text{ long}}(1+D_i)=m-1+\sum_{i=1}^mD_i ,
+\]
+which is the same for all routes with $c_e>0$. Finally
+$\sum_iD_i=h\sum_{i=1}^m(m-1)^{m-i}m^{i-1}=(m^m-(m-1)^m)h=(1-\beta_m)m^mh$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The upper bounds are Corollary~\ref{cor:upper}. For $m\le3$ they are attained, by the instances above. For
+$m\ge4$, let $h\to\infty$ in Theorem~\ref{thm:lower}: the ratio tends to $1/(1-\beta_m)$. Corollary~\ref{cor:upper} shows
+that this value is not attained. Since $\beta_m\to1/e$, the supremum over all $m$ is $e/(e-1)$, and it is not
+attained.
+\end{proof}
+
+The networks in Theorem~\ref{thm:lower} are related to the ones in~\cite{SSS25}, which also have a decreasing number
+of short edges from layer to layer. There the number of layers grows with the number of edges. Here it is fixed.
+
+\section{Capacities and zero transit times}\label{sec:ext}
+
+\paragraph{Integer capacities.} Suppose that edge $e$ may release up to $\nu_e\ge1$ packets per time step, again in the
+order of the queue. Replacing $e$ by $\nu_e$ parallel edges of capacity one, its \emph{copies}, all with transit time
+$\tau_e$, gives a network with unit capacities. Sch\"urenberg~\cite[Section~IV.5.4]{Sch26} and~\cite[Appendix~A.3]{SSS25}
+use this reduction. We prove the property that matters here, namely that it preserves UFR equilibria at every node.
+
+\begin{proposition}\label{prop:cap}
+Let $S$ be a state of the network with capacities. Let $S'$ be the state of the network of copies in which the packets
+on $e$, in the order of the queue, use the $\nu_e$ copies of $e$ in turn. Then every packet reaches every node at the same time in
+$S'$ as in $S$. If $S$ is a UFR equilibrium, then so is $S'$. In particular, Theorem~\ref{thm:upper} and
+Corollary~\ref{cor:upper} hold for integer capacities.
+\end{proposition}
+\begin{proof}
+\emph{Arrival times.} Suppose that all arrival times at $v_{i-1}$ agree. Let the $j$-th packet in the queue of $e$ arrive
+there at time $t_j$. With capacity $\nu=\nu_e$ it is released at time $r_j=\max(t_j,\,r_{j-\nu}+1)$, where the second term is
+absent for $j\le\nu$. In $S'$ the packet ahead of it on its copy is number $j-\nu$, so the release times satisfy the same
+recursion. Hence the arrival times at $v_i$ agree.
+
+\emph{Equilibrium.} Let $S$ be a UFR equilibrium, with arrival times $a_i$. Lemma~\ref{lem:order} and its proof hold for
+capacities too, because a packet that joins a queue ahead of $p'$ is released no later than $p'$ was. So the packets on every
+edge are queued in the order of their numbers. Let packet $p$ switch to any other route in the network of copies. We claim, by
+induction on $i$, that all packets $q<p$ still reach $v_i$ at time $a_i(q)$, and that all packets $r\ge p$ reach $v_i$ no
+earlier than $a_i(p)$. The case $r=p$ shows that $p$ gains nothing at any node, whichever copies its new route combines.
+
+For $i=0$ the claim is clear. Assume it for $v_{i-1}$. Packets $r\ge p$ reach $v_{i-1}$ no earlier than $a_{i-1}(p)$, which is at
+least $a_{i-1}(q)$ for all $q<p$, and ties go to $q$. So in layer $i$ they join every queue behind all packets $q<p$, which
+gives the first part. For the second part, let $r\ge p$ use a copy $e'$ of $e$. If no packet $q<p$ uses $e'$, then $r$ is
+released no earlier than $a_{i-1}(p)$, by the induction hypothesis. Otherwise it is released no earlier than $\max(a_{i-1}(p),\rho(e')+1)$, where
+$\rho(e')$ is the time at which the last packet $q<p$ on $e'$ is released. Compare this with the network with capacities, and
+let $p$ switch in $S$ to edge $e$ in layer $i$ only. The packets ahead of it are the packets $q<p$ on $e$. The last $\nu_e$ of
+them use different copies in $S'$. If some copy of $e$ is not used by any $q<p$, then fewer than $\nu_e$ packets $q<p$ use $e$, because the copies are used in
+turn, and $p$ is released from $e$ at time $a_{i-1}(p)$. Otherwise $p$ is released at time $\max(a_{i-1}(p),\,\min_{e''}\rho(e'')+1)$, where the minimum is over all copies $e''$ of $e$. In both cases this
+is no later than the release of $r$. Since $S$ is a UFR equilibrium, $a_i(p)$ is at most this time plus $\tau_e$, and so $r$ does not
+reach $v_i$ before $a_i(p)$.
+
+\emph{Bounds.} Apply the construction to an equilibrium with makespan $C$ and to another state with makespan $T$. This
+gives an equilibrium and a state of the network of copies with the same makespans.
+\end{proof}
+
+\paragraph{Zero transit times.} Now let transit times be integers $\tau_e\ge0$, as in~\cite{Sch26}. A packet may then pass several
+edges in one time step. The values in Theorem~\ref{thm:main} do not carry over.
+
+\begin{proposition}\label{prop:zero}
+For transit times $\tau_e\ge0$, UFR equilibria and arbitrary states with makespans $C$ and $T$ satisfy $(1-\beta_m)\,C<T+1$. For every
+$m\ge2$ there is an instance with three packets, $C=2$ and $T=1$.
+\end{proposition}
+\begin{proof}
+\emph{The shift.} Zero transit times cause no circular dependence. All edges lead from one layer to the next, so within one
+time step the layers can be handled in the order $1,\dots,m$, as in~\cite[Section~IV.2]{Sch26}. The packets that reach $v_{i-1}$
+in this step, including those that have just passed several edges, are then in the queues of layer $i$ before these
+queues release. So the arrival times $a_i$ depend only on the arrival times $a_{i-1}$, the packet numbers and the choices
+in layer $i$. The release times in layer $i$ are a function of $a_{i-1}$ with two properties: if all $a_{i-1}(p)$ grow by the same
+constant, then the order of every queue is unchanged, including ties, and all release times grow by that constant.
+
+Now add $1$ to every transit time. By induction on $i$, every state has the arrival times $a_i(p)+i$ in the new
+network: the times at $v_{i-1}$ grow by $i-1$, hence so do the release times in layer $i$, and the new transit time adds one
+more. This holds for all states, also after a packet has changed its route. For a fixed node $v_i$ all arrival times grow by the
+same amount $i$, so both networks have the same UFR equilibria.
+
+\emph{The bound.} The new network has transit times of at least $1$, and the makespans $C+m$ and $T+m$.
+Theorem~\ref{thm:upper} gives $(1-\beta_m)(C+m)+m\beta_m<T+m+1$. The left side is $(1-\beta_m)C+m$, and the claim follows.
+
+\emph{The instance.} Let $m=2$. The first layer has two edges of transit time $0$. The second layer has one edge $f$ of transit
+time $0$ and one edge $g$ of transit time $1$. Consider the following state.
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+packet & edge in layer 1 & released & $a_1$ & edge in layer 2 & $a_2$\\
+\midrule
+0 & first & 0 & 0 & $f$, released at 0 & 0\\
+1 & second & 0 & 0 & $f$, released at 1 & 1\\
+2 & first & 1 & 1 & $f$, released at 2 & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+Packet $0$ cannot be faster. Packet $1$ is behind packet $0$ on $f$, and on $g$ it would also reach $v_2$ at time $1$.
+Packet $2$ has to wait for one step on either edge of the first layer, so it reaches $v_1$ at time $1$. There it is behind packet $1$
+on $f$, which is released at time $1$, and on $g$ it would also reach $v_2$ at time $2$. So this is a UFR equilibrium with $C=2$.
+
+If packet $1$ uses $g$ instead, then packet $2$ is released from $f$ at time $1$, and the arrival times at $v_2$ are $0,1,1$. So $T\le1$.
+A makespan of $0$ is impossible: all three packets would have to be released in the second layer at time $0$ from an edge of
+transit time $0$, but $f$ is the only such edge, and it releases one packet per step. Hence $T=1$.
+
+For $m>2$ add $m-2$ layers with three edges of transit time $0$ at the end, and let the three packets use different edges there.
+This changes no arrival time, and no packet can reach a later node before it could reach $v_2$.
+\end{proof}
+
+So with zero transit times the upper bound $2$ of~\cite[Corollary~11]{Sch26} is attained for every $m\ge2$, already by three
+packets. Such ratios need a small makespan. If $T\ge1$, division of $(1-\beta_m)C<T+1$ by the positive number
+$(1-\beta_m)T$ gives
+\[
+\frac CT<\frac{T+1}{(1-\beta_m)T}=\frac1{1-\beta_m}\Bigl(1+\frac1T\Bigr),
+\]
+so the constants of Theorem~\ref{thm:main} return as $T$ grows. In the instance above with $m=2$ this reads $2<\frac83$.
+
+\section{Formalization}\label{sec:lean}
+
+The proofs in Sections~\ref{sec:upper}, \ref{sec:lower} and~\ref{sec:ext} are formalized in Lean 4.37.1 with Mathlib v4.37.1. The development has no \lean{sorry}, and its
+theorems depend only on the standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. The
+instances with $11$ and $71$ packets are checked by evaluation in the Lean kernel. Layers are numbered from $0$ in
+the code. Table~\ref{tab:lean} lists the correspondence.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Statement & File in \lean{Traffic/} & Lean name\\
+\midrule
+Model, UFR equilibrium, makespan & \lean{Model.lean} & \lean{arr}, \lean{IsUFR}, \lean{makespan}\\
+Lemmas \ref{lem:order}, \ref{lem:rule} & \lean{Model.lean} & \lean{IsUFR.mono}, \lean{IsUFR.arr_le}\\
+Lemmas \ref{lem:cut}, \ref{lem:balanced} & \lean{Opt.lean} & \lean{card_le_of_cut}, \lean{exists_balanced}\\
+Lemmas \ref{lem:slots}, \ref{lem:layer} & \lean{Greedy.lean} & \lean{slots_valid}, \lean{exists_shift}\\
+Lemma \ref{lem:dominate} & \lean{Bound.lean} & \lean{arr_le_chain}\\
+Proposition \ref{prop:master} & \lean{Bound.lean} & \lean{ufr_bound}\\
+Lemma \ref{lem:weights} & \lean{Exact.lean} & \lean{weights_succ}, \lean{wt_max}\\
+Theorem \ref{thm:upper} & \lean{Exact.lean} & \lean{layers_bound}\\
+\quad integer forms & \lean{Main.lean} & \lean{one_layer}, \lean{two_layers}, \lean{three_layers}\\
+Corollary \ref{cor:upper} & \lean{Main.lean} & \lean{poa_two_layers}, \lean{poa_three_layers}\\
+\quad $m\ge4$ & \lean{Exact.lean} & \lean{poa_layers}\\
+\quad bound $e/(e-1)$ & \lean{PoA.lean} & \lean{poa_lt}\\
+Proposition \ref{prop:three} & \lean{Instances.lean} & \lean{three_layers_attained}\\
+Proposition \ref{prop:two} & \lean{Instances.lean} & \lean{two_layers_attained}\\
+Theorem \ref{thm:lower} & \lean{Family.lean} & \lean{family}\\
+Limits in Theorem \ref{thm:main} & \lean{PoA.lean} & \lean{ratio_of_lt}, \lean{ratio_of_lt_exp}\\
+Proposition \ref{prop:cap}, arrival times & \lean{Extensions.lean} & \lean{arr_split}\\
+\quad equilibrium & \lean{Extensions.lean} & \lean{CIsUFR.split}\\
+\quad bounds & \lean{Extensions.lean} & \lean{cap_layers_bound}, \lean{cap_one_layer},\\
+ & & \lean{cap_two_layers}, \lean{cap_three_layers},\\
+ & & \lean{cap_poa_layers}, \lean{cap_poa_lt}\\
+Proposition \ref{prop:zero}, bound & \lean{Extensions.lean} & \lean{zero_layers_bound}, \lean{zero_ratio}\\
+\quad instance & \lean{Extensions.lean} & \lean{zero_ratio_two}\\
+\bottomrule
+\end{tabular}
+\caption{Statements and their formal counterparts.}\label{tab:lean}
+\end{table}
+
+What a reader has to trust, besides Lean, is that the definitions in \lean{Model.lean} describe the game. There the
+time at which a packet leaves a queue is given by a closed formula. Three lemmas, \lean{dep_ge},
+\lean{dep_lt_of_ahead} and \lean{dep_le_or}, show that this formula is the FIFO rule: no packet leaves before it
+arrives, packets on one edge leave one at a time in the order of arrival, and the edge never idles while a packet
+waits. Section~\ref{sec:ext} uses a second model in \lean{Extensions.lean}, with capacities and transit times that may be zero. Its
+queue rule \lean{cdep} is described by the lemmas \lean{cdep_ge}, \lean{cdep_mono}, \lean{cdep_card_le} and \lean{cdep_le_or}: no
+packet leaves before it arrives, the order is kept, at most $\nu_e$ packets leave per step, and a packet that waits leaves at most
+one step after each of the $\nu_e$ packets directly ahead of it. In Lean, the split into copies and the shift of the transit times are one construction.
+
+As an independent test, a simulator that shares no code with the formalization moves the packets step by
+step. It reproduces both instances, and it found no violation of the bounds on random small networks. A second program
+tests Section~\ref{sec:ext} on small instances, by trying all states and all routes of every packet.
+
+\paragraph{Verification log.} The following checks were run on 28 December 2026 by Claude, not by the author.
+\begin{itemize}[nosep]
+\item \lean{lake build} with Lean 4.37.1 and Mathlib v4.37.1 completed without errors.
+\item \texttt{\#print axioms} for the 33 theorems in \lean{Traffic/AxiomCheck.lean} listed only the three axioms named above.
+\item \lean{check.py 30} reproduced Propositions~\ref{prop:three} and~\ref{prop:two} and five networks of
+Theorem~\ref{thm:lower}, and found no violation of the bounds on 205,157 random networks.
+\item \lean{extensions.py 60} confirmed the instance of Proposition~\ref{prop:zero} by trying all states. It confirmed the shift of the
+transit times step by step on 20,000 random states, and Proposition~\ref{prop:cap} and the bounds on 26,186 random small instances.
+\end{itemize}
+The number of random instances depends on the speed of the machine. The archive contains the checked files and their SHA-256 checksums.
+
+
+The Lean files, the simulators and the programs used to search for bad instances are archived at \archivedoi.
+
+\section{Open questions}
+
+\begin{itemize}[nosep]
+\item What is the price of anarchy of UFR equilibria on series-parallel networks? It is at most $2$ if these
+networks satisfy the monotonicity property conjectured in~\cite{Sch26}. On general networks it is
+unbounded, see~\cite[Section~IV.3]{Sch26} and the references there.
+\item What happens for equilibria that only minimize the arrival time at the destination?
+\item What is the price of stability for a fixed number of layers? We bound only the worst equilibrium.
+\end{itemize}
+
+\section*{Use of AI}
+
+The mathematics, the Lean code, the programs and the text of this paper were produced by Claude, an AI model by
+Anthropic, at the request of the author. No independent expert has reviewed the paper or the
+choice of definitions.
+
+\section*{Licence}
+The paper is made available under CC BY 4.0, the code under the Apache License 2.0.
+
+\begin{thebibliography}{12}\small
+\bibitem{CDW26} X.~Chen, X.~Deng, C.~Wang. Network topology that excludes Braess's paradox and maintains
+monotonicity in flows over time. arXiv:2609.32738, 2026.
+\bibitem{CCO22} J.~Correa, A.~Cristi, T.~Oosterwijk. On the price of anarchy for flows over time.
+\emph{Mathematics of Operations Research} 47(2):1394--1411, 2022. doi:10.1287/moor.2021.1173.
+\bibitem{KS11} R.~Koch, M.~Skutella. Nash equilibria and the price of anarchy for flows over time.
+\emph{Theory of Computing Systems} 49(1):71--97, 2011.
+\bibitem{Mathlib} The mathlib Community. The Lean mathematical library. CPP 2020.
+\bibitem{Lean4} L.~de Moura, S.~Ullrich. The Lean 4 theorem prover and programming language. CADE 2021.
+\bibitem{OSV23} N.~Olver, L.~Sering, L.~Vargas Koch. Convergence of approximate and packet routing equilibria to
+Nash flows over time. FOCS 2023, 123--133. arXiv:2402.04935.
+\bibitem{SSS25} D.~Schmand, T.~Schürenberg, M.~Strehler. On the price of anarchy in packet routing games with
+FIFO. arXiv:2502.04811, 2025. Conference version: doi:10.1007/978-3-031-92932-8\_9.
+\bibitem{Sch26} T.~Sch\"urenberg. \emph{On the Complexity of Min-Max Star Partitioning and Firefighting, and the
+Impact of Selfish Behavior in Packet Routing}. PhD thesis, University of Bremen, 2026. Part~IV.
+doi:10.26092/elib/6018.
+\bibitem{LAIF} S.~Senge. LAIF: Autoresearch for the rest of us. arXiv:2612.01141, 2026. Section 10.2.1.
+\bibitem{LAIFrepo} S.~Senge. FIFO packet routing on two layers. Entry
+\texttt{fifo-packet-routing-two-layers} in \url{https://github.com/ssenge/LAIF}, 2026. See also
+\url{https://github.com/cslib-community/cslib-frontier/issues/21371}.
+\bibitem{SVZ22} L.~Sering, L.~Vargas Koch, T.~Ziemke. Convergence of a packet routing model to flows over time.
+\emph{Mathematics of Operations Research}, 2022, doi:10.1287/moor.2022.1318. arXiv:2105.13202.
+\bibitem{WHK14} T.~Werth, M.~Holzhauser, S.~Krumke. Atomic routing in a deterministic queuing model.
+\emph{Operations Research Perspectives} 1(1):18--41, 2014.
+\end{thebibliography}
+\end{document}

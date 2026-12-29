@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "Please cite the preprint for the results and this software for the proofs and programs."
+type: software
+title: "The Price of Anarchy of FIFO Packet Routing on Linear Multigraphs — Lean 4 proofs and simulators"
+authors:
+  - family-names: Kumar
+    given-names: Anup
+    orcid: "https://orcid.org/0009-0006-0409-2784"
+    affiliation: "Independent researcher"
+version: "1.0.0"
+date-released: "2026-12-29"
+doi: "10.5281/zenodo.25765362"
+license: Apache-2.0
+repository-code: "https://github.com/akz4ol/fifo-packet-routing-poa"
+keywords:
+  - Lean 4
+  - price of anarchy
+  - packet routing
+  - FIFO queues
+  - algorithmic game theory
+preferred-citation:
+  type: article
+  title: "The Price of Anarchy of FIFO Packet Routing on Linear Multigraphs"
+  authors:
+    - family-names: Kumar
+      given-names: Anup
+      orcid: "https://orcid.org/0009-0006-0409-2784"
+  year: 2026
+  doi: "10.5281/zenodo.25725618"

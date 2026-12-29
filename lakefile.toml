@@ -1,0 +1,13 @@
+name = "fifo-packet-routing-poa"
+defaultTargets = ["Traffic"]
+
+[leanOptions]
+linter.unusedSectionVars = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Traffic"
