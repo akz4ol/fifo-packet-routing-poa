@@ -4,7 +4,7 @@
 
 **Anup Kumar** · [ORCID 0009-0006-0409-2784](https://orcid.org/0009-0006-0409-2784) · [Google Scholar](https://scholar.google.com/citations?user=2La1zGoAAAAJ) · [Research homepage](https://akz4ol.github.io/research/)
 
-Packets cross a chain of $m$ junctions. Between two junctions there are parallel roads, each road releases one packet per time step, and every packet takes the fastest route for itself. How much later does the last packet arrive than under central control?
+Packets cross $m$ layers of roads in a row. Within a layer the roads are parallel, each road releases one packet per time step, and every packet takes the fastest route for itself. How much later does the last packet arrive than under central control?
 
 | Layers | 1 | 2 | 3 | $m\ge4$ | any number |
 |---|---|---|---|---|---|
